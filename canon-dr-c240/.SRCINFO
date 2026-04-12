@@ -1,0 +1,15 @@
+pkgbase = canon-dr-c240
+	pkgdesc = Canon DR-C240 SANE scanner driver
+	pkgver = 1.1.0
+	pkgrel = 1
+	url = https://www.usa.canon.com/
+	arch = x86_64
+	license = custom
+	makedepends = patchelf
+	depends = sane
+	depends = libusb
+	depends = libstdc++
+	source = https://gdlp01.c-wss.com/gds/6/0100012786/01/DR-C240_SANEDriver_V1.1.0_Linux.zip
+	sha256sums = 9b072454aff640e5fcb8be947e6b3109db5e8677236d5be6c4d301e56f72d294
+
+pkgname = canon-dr-c240

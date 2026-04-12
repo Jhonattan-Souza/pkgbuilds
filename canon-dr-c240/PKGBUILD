@@ -1,0 +1,49 @@
+pkgname=canon-dr-c240
+pkgver=1.1.0
+pkgrel=1
+pkgdesc="Canon DR-C240 SANE scanner driver"
+arch=('x86_64')
+url="https://www.usa.canon.com/"
+license=('custom')
+depends=('sane' 'libusb' 'libstdc++')
+makedepends=('patchelf')
+source=("https://gdlp01.c-wss.com/gds/6/0100012786/01/DR-C240_SANEDriver_V${pkgver}_Linux.zip")
+sha256sums=('9b072454aff640e5fcb8be947e6b3109db5e8677236d5be6c4d301e56f72d294')
+
+package() {
+    cd "${srcdir}"
+
+    local _rpm
+    _rpm=$(find . -name "drc240-*.x86_64.rpm" -type f | head -n1)
+
+    bsdtar -xf "$_rpm" -C "$pkgdir"
+
+    if [ -d "$pkgdir/usr/lib64" ]; then
+        mv "$pkgdir/usr/lib64/"* "$pkgdir/usr/lib/"
+        rmdir "$pkgdir/usr/lib64"
+    fi
+
+    install -d "$pkgdir/usr/lib/sane"
+    for _so in "$pkgdir/usr/lib"/libsane-drc240.so*; do
+        [ -e "$_so" ] || continue
+        mv "$_so" "$pkgdir/usr/lib/sane/"
+    done
+
+    if [ -d "$pkgdir/usr/local" ]; then
+        cp -r "$pkgdir/usr/local/"* "$pkgdir/usr/"
+        rm -rf "$pkgdir/usr/local"
+    fi
+
+    local _sofile
+    _sofile=$(find "$pkgdir/usr/lib/sane" -maxdepth 1 -type f -name "libsane-drc240.so.*" | head -n1)
+    if [ -n "$_sofile" ]; then
+        patchelf --set-rpath '/opt/Canon/drc240' "$_sofile"
+    fi
+
+    install -Dm644 "$pkgdir/opt/Canon/drc240/COPYING" \
+        "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+    install -Dm644 "$pkgdir/opt/Canon/drc240/LICENSEE.txt" \
+        "$pkgdir/usr/share/licenses/$pkgname/LICENSEE.txt"
+    install -Dm644 "$pkgdir/opt/Canon/drc240/LICENSEJ.txt" \
+        "$pkgdir/usr/share/licenses/$pkgname/LICENSEJ.txt"
+}
