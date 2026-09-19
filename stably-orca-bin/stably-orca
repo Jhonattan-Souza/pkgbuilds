@@ -1,0 +1,4 @@
+#!/bin/bash
+
+export APPDIR=/opt/stably-orca
+exec "${APPDIR}/AppRun" "$@"

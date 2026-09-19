@@ -1,0 +1,119 @@
+# Maintainer: jhow
+
+pkgname=stably-orca-bin
+pkgver=1.4.205
+pkgrel=1
+pkgdesc="Stably AI Orca - agentic coding IDE (prebuilt AppImage)"
+arch=('x86_64')
+url="https://github.com/stablyai/orca"
+license=('MIT')
+depends=(
+  'alsa-lib'
+  'at-spi2-core'
+  'cairo'
+  'dbus'
+  'expat'
+  'glib2'
+  'glibc'
+  'gtk3'
+  'hicolor-icon-theme'
+  'libcups'
+  'libgcc'
+  'libnotify'
+  'libsecret'
+  'libx11'
+  'libxcb'
+  'libxcomposite'
+  'libxdamage'
+  'libxext'
+  'libxfixes'
+  'libxkbcommon'
+  'libxrandr'
+  'libxss'
+  'libxtst'
+  'mesa'
+  'nspr'
+  'nss'
+  'pango'
+  'python'
+  'python-gobject'
+  'systemd-libs'
+  'util-linux-libs'
+  'xclip'
+  'xdg-utils'
+  'xdotool'
+  'xorg-server-xvfb'
+  'zlib'
+)
+provides=("stably-orca=${pkgver}" "orca-ide=${pkgver}")
+conflicts=('stably-orca' 'stably-orca-git' 'orca-ide')
+options=('!strip' '!debug')
+_appimage="${pkgname}-${pkgver}.AppImage"
+source=(
+  "${_appimage}::${url}/releases/download/v${pkgver}/orca-linux.AppImage"
+  "LICENSE-${pkgver}::${url}/raw/v${pkgver}/LICENSE"
+  'stably-orca'
+  'stably-orca.desktop'
+)
+sha256sums=(
+  '7bede254c95ad7237098890bbeca53e667a044997f0314bb67dbc4b932094bcf'
+  'ff1b611f80580d49f4b97e93a97b24eb050b0671b26b8afe16341fab699112f3'
+  '765bba8e723080cc96a824f2a8b8435c8d0a9b69e4d87503938e8e3d18a26b28'
+  'cedc0bdb9d69425e0bcc2d1bd14fa036ad4e65280ffe7bf3bbacab38ca8f8cdd'
+)
+noextract=("${_appimage}")
+
+prepare() {
+  rm -rf squashfs-root
+  chmod +x "${_appimage}"
+  "./${_appimage}" --appimage-extract >/dev/null
+
+  [[ -x squashfs-root/AppRun ]]
+  [[ -x squashfs-root/resources/bin/orca-ide ]]
+  [[ -f squashfs-root/chrome-sandbox ]]
+}
+
+package() {
+  local appdir="${pkgdir}/opt/stably-orca"
+  local found=0 size icon
+
+  install -dm755 "${appdir}"
+  cp -a squashfs-root/. "${appdir}/"
+  chmod -R u+rwX,go+rX "${appdir}"
+  chmod 4755 "${appdir}/chrome-sandbox"
+
+  install -Dm755 stably-orca "${pkgdir}/usr/bin/stably-orca"
+  install -dm755 "${pkgdir}/usr/bin"
+  ln -s /opt/stably-orca/resources/bin/orca-ide "${pkgdir}/usr/bin/orca-ide"
+
+  install -Dm644 stably-orca.desktop \
+    "${pkgdir}/usr/share/applications/stably-orca.desktop"
+
+  for size in 16 24 32 48 64 128 256 512; do
+    for icon in squashfs-root/usr/share/icons/hicolor/${size}x${size}/apps/*.png; do
+      [[ -f "${icon}" ]] || continue
+      install -Dm644 "${icon}" \
+        "${pkgdir}/usr/share/icons/hicolor/${size}x${size}/apps/stably-orca.png"
+      found=1
+      break
+    done
+  done
+
+  if (( found == 0 )); then
+    for icon in squashfs-root/*.png; do
+      [[ -f "${icon}" ]] || continue
+      install -Dm644 "${icon}" \
+        "${pkgdir}/usr/share/icons/hicolor/512x512/apps/stably-orca.png"
+      found=1
+      break
+    done
+  fi
+
+  if (( found == 0 )); then
+    printf 'ERROR: No application icon found in the AppImage\n' >&2
+    return 1
+  fi
+
+  install -Dm644 "LICENSE-${pkgver}" \
+    "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
